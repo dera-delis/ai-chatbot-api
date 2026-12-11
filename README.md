@@ -11,7 +11,7 @@ Production FastAPI backend for the AI Chatbot application with JWT authenticatio
 > ✅ **Tests on every push** · ▲ **Vercel Serverless FastAPI** · 🐘 **Neon PostgreSQL** · 🔐 **JWT Auth** · 📊 **Health checks**
 
 **Live API Docs:**  
-[![Open Docs](https://img.shields.io/badge/Open%20Docs-Live%20Swagger-1f9d6a?style=for-the-badge)](https://ai-chatbot-api-taupe.vercel.app/docs)
+[![Open Docs](https://img.shields.io/badge/Open%20Docs-Live%20API-05998b?style=for-the-badge&logo=fastapi&logoColor=white)](https://ai-chatbot-api-taupe.vercel.app/docs)
 
 ---
 
