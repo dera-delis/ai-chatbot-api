@@ -14,7 +14,7 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
 
-app = FastAPI(title="AI Chatbot API", version="1.0.0")
+app = FastAPI(title="AI Chatbot API", version="1.50.0")
 
 cors_env = os.getenv("CORS_ORIGINS")
 default_origins = [
