@@ -1,128 +1,111 @@
-# 🚀 **AI Chatbot API – DevOps Capstone**
+# 🚀 **AI Chatbot API**
 
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-05998b?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-316192?logo=postgresql&logoColor=white)](https://postgresql.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-316192?logo=postgresql&logoColor=white)](https://neon.tech/)
 [![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-red?logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
-[![Docker](https://img.shields.io/badge/Docker-24.0-2496ED?logo=docker&logoColor=white)](https://docker.com/)
+[![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?logo=vercel&logoColor=white)](https://ai-chatbot-api-taupe.vercel.app)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue?logo=githubactions&logoColor=white)](./.github/workflows/ci.yml)
 
-**DevOps-focused capstone** showcasing production CI/CD for a real FastAPI backend.  
-Automated tests, Docker image builds, registry pushes, and Cloud Run deployments for **staging + production**.
+Production FastAPI backend for the AI Chatbot application with JWT authentication, conversation persistence on **Neon PostgreSQL**, automated **GitHub Actions CI**, and continuous deployment on **Vercel**.
 
-> ✅ **Tests on every push** · 🐳 **Dockerized** · ☁️ **Cloud Run** · 🔐 **Secrets managed** · 📊 **Health checks**
+> ✅ **Tests on every push** · ▲ **Vercel Serverless FastAPI** · 🐘 **Neon PostgreSQL** · 🔐 **JWT Auth** · 📊 **Health checks**
 
 **Live API Docs:**  
-[![Open Docs](https://img.shields.io/badge/Open%20Docs-Live%20Swagger-1f9d6a?style=for-the-badge)](https://p01--ai-chatbot-api--zn54zt65xhrv.code.run/docs)
+[![Open Docs](https://img.shields.io/badge/Open%20Docs-Live%20Swagger-1f9d6a?style=for-the-badge)](https://ai-chatbot-api-taupe.vercel.app/docs)
 
 ---
 
 ## 📌 **Table of Contents**
-- [🏗️ DevOps Architecture](#️-devops-architecture)
+- [🏗️ Architecture](#️-architecture)
 - [🔎 Observability](#-observability)
 - [🧪 CI Pipeline](#-ci-pipeline)
-- [🚀 CD Pipelines](#-cd-pipelines)
-- [🔐 Secrets Management](#-secrets-management)
-- [📦 Docker](#-docker)
+- [🚀 CD Pipeline (Vercel)](#-cd-pipeline-vercel)
+- [🔐 Environment Variables](#-environment-variables)
+- [🗄️ Database Migrations](#️-database-migrations)
+- [📦 Docker (Local)](#-docker-local)
 - [🧪 Local Testing](#-local-testing)
 - [↩️ Rollback Strategy](#️-rollback-strategy)
-- [✅ Why This Project Matters](#-why-this-project-matters)
 
 ---
 
-## 🏗️ **DevOps Architecture**
-Flow: **GitHub → GitHub Actions → Docker Build → Artifact Registry → Cloud Run**
+## 🏗️ **Architecture**
+Flow: **GitHub → GitHub Actions (CI) & Vercel (CD) → Neon PostgreSQL**
 
-Two-environment model:
-- `main` → **staging** deploy
-- GitHub Release → **production** deploy
-
-Pipeline behavior:
-- **CI**: lint + tests
-- **Staging**: build, push, deploy
-- **Production**: build, push, deploy via release
-
-Why this mirrors production systems:
-- Release-gated promotion to production
-- Environment isolation with separate Cloud Run services
-- Immutable image artifacts
-- Secrets managed outside the repo
+- **Pull Requests** → GitHub Actions runs `pytest` + Vercel creates an isolated **Preview** deployment
+- **Push to `main`** → GitHub Actions runs `pytest` + Vercel deploys to **Production** (`https://ai-chatbot-api-taupe.vercel.app`)
 
 ```mermaid
 graph TD
   Dev[Developer Push]
   GH[GitHub Repo]
-  CI[GitHub Actions CI]
-  AR[Artifact Registry]
-  STG[Cloud Run - Staging]
-  REL[GitHub Release]
-  PROD[Cloud Run - Production]
+  CI[GitHub Actions CI - pytest]
+  VPR[Vercel Preview]
+  VPROD[Vercel Production]
+  DB[(Neon PostgreSQL)]
 
   Dev --> GH
   GH --> CI
-  CI --> AR
-  AR --> STG
-  REL --> PROD
+  GH -->|PR| VPR
+  GH -->|main| VPROD
+  VPR --> DB
+  VPROD --> DB
 ```
 
 Key components:
 - FastAPI backend under `app/`
-- Alembic migrations
-- Docker image built for Cloud Run
-- CI/CD workflows in `.github/workflows/`
+- SQLAlchemy 2.0 + Alembic migrations under `alembic/`
+- GitHub Actions CI workflow in `.github/workflows/ci.yml`
+- Native FastAPI deployment on Vercel
 
 ---
 
 ## 🔎 **Observability**
-- **Health check:** `GET /health`
-- Structured, stdout logging (Cloud Run friendly)
+- **Health check:** `GET /health` → `{"status": "ok"}`
+- **API Docs:** `GET /docs` (Swagger UI)
+- Structured stdout logging captured by Vercel runtime logs
 
 ---
 
 ## 🧪 **CI Pipeline**
 Workflow: `.github/workflows/ci.yml`
 - Runs on every push and pull request
-- Installs dependencies
+- Sets up Python 3.11 and installs dependencies from `requirements.txt`
 - Executes `pytest`
 - Fails fast on any error
 
 ---
 
-## 🚀 **CD Pipelines**
-### Staging
-Workflow: `.github/workflows/deploy-staging.yml`
-- Trigger: push to `main`
-- Build image, tag with commit SHA
-- Push to Google Artifact Registry
-- Deploy to **Cloud Run (staging)**
-
-### Production
-Workflow: `.github/workflows/deploy-production.yml`
-- Trigger: GitHub Release (published)
-- Build image, tag with release version
-- Push to Google Artifact Registry
-- Deploy to **Cloud Run (production)**
+## 🚀 **CD Pipeline (Vercel)**
+Vercel is connected directly to `dera-delis/ai-chatbot-api`:
+- **Preview:** Automatic deployment for every pull request / branch push
+- **Production:** Automatic deployment on push to `main` → [https://ai-chatbot-api-taupe.vercel.app](https://ai-chatbot-api-taupe.vercel.app)
 
 ---
 
-## 🔐 **Secrets Management**
-All sensitive values are injected via **GitHub Secrets** and scoped by **GitHub Environments**:
-- `GCP_PROJECT_ID`
-- `GCP_REGION`
-- `GCP_SERVICE_ACCOUNT_KEY`
-- `DATABASE_URL`
-- `OPENAI_API_KEY`
-- `JWT_SECRET_KEY`
-
-Use **environment-specific secrets** for `staging` and `production` to isolate configs.
+## 🔐 **Environment Variables**
+Configured in Vercel Project Settings (`production` and `preview`):
+- `DATABASE_URL` — Neon PostgreSQL connection string (`postgresql+psycopg2://...`)
+- `JWT_SECRET_KEY` — Secret key for signing JWT access tokens
+- `JWT_ALGORITHM` — `HS256`
+- `JWT_EXPIRE_MINUTES` — `30`
+- `OPENAI_API_KEY` — OpenAI API key for chat completions
+- `CORS_ORIGINS` *(optional)* — Comma-separated allowed origins
 
 ---
 
-## 📦 **Docker**
-Production-grade Docker image:
-- Multi-stage build
-- Non-root user
-- Health check wired to `/health`
-- Minimal slim base image
+## 🗄️ **Database Migrations**
+Run Alembic migrations against the configured `DATABASE_URL`:
+```bash
+alembic upgrade head
+```
+
+---
+
+## 📦 **Docker (Local)**
+A `Dockerfile` and `docker-compose.yml` are included for running the API and a local PostgreSQL instance with Docker:
+```bash
+docker compose up --build
+```
 
 ---
 
@@ -135,20 +118,4 @@ pytest
 ---
 
 ## ↩️ **Rollback Strategy**
-Cloud Run retains prior revisions. Roll back by re-deploying a previous image tag
-or selecting an earlier revision in Cloud Run.
-
-_Pipeline trigger note: update to validate CI/CD._
-
----
-
-## ✅ **Why This Project Matters**
-This repository demonstrates:
-- CI/CD design with clear promotion paths
-- Release-driven production deployments
-- Staging vs production environment isolation
-- Containerized, immutable production workloads
-- Secrets management via GitHub Environments
-- Cloud-native runtime readiness
-- Operational focus beyond application code
-
+Vercel retains immutable deployments for every commit. Roll back instantly from the Vercel dashboard or via CLI (`vercel rollback`) to any prior production deployment.
